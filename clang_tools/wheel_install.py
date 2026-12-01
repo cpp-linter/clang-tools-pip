@@ -300,10 +300,11 @@ def pypi_url_shown() -> str:
 def wheel_entry(name: str, package: str) -> tuple[str, ...] | None:
     """Where a file of a wheel goes, relative to the extracted ``bin/`` and ``lib/``.
 
-    The clang-format and clang-tidy wheels keep their files in ``<package>/data``,
-    next to a Python wrapper. The clang-include-cleaner and clang-apply-replacements
-    wheels install the executable straight into the environment's ``bin/``, from
-    the wheel's ``.data/scripts``, and the headers from ``.data/data``.
+    The clang-format, clang-tidy and clang-include-cleaner wheels keep their files
+    in ``<package>/data``, next to a Python wrapper. The clang-apply-replacements
+    wheel installs the executable straight into the environment's ``bin/``, from
+    the wheel's ``.data/scripts``; such a wheel would have its other files, such
+    as headers, in ``.data/data``.
 
     :param name: The name of the entry in the wheel.
     :param package: The import name of the package, such as ``clang_format``.

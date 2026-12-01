@@ -275,14 +275,14 @@ def test_install_wheel_scripts_layout(
     wheels: FakeRelease, tmp_path: Path, data_root: Path, headers: bool
 ):
     """Test a wheel that installs the executable straight into ``bin/``."""
-    data = make_wheel("clang-include-cleaner", "23.1.6", headers, scripts=True)
-    wheels.add_wheel("clang-include-cleaner", "23.1.6", data=data)
-    install_wheel("clang-include-cleaner", "23", str(tmp_path), True)
-    prefix = data_root / "pypi-clang-include-cleaner-23.1.6"
-    exe = prefix / "bin" / f"clang-include-cleaner{suffix}"
-    link = tmp_path / f"clang-include-cleaner-23{suffix}"
+    data = make_wheel("clang-apply-replacements", "23.1.6", headers, scripts=True)
+    wheels.add_wheel("clang-apply-replacements", "23.1.6", data=data)
+    install_wheel("clang-apply-replacements", "23", str(tmp_path), True)
+    prefix = data_root / "pypi-clang-apply-replacements-23.1.6"
+    exe = prefix / "bin" / f"clang-apply-replacements{suffix}"
+    link = tmp_path / f"clang-apply-replacements-23{suffix}"
     assert link.resolve() == exe.resolve()
-    assert link.read_text() == "clang-include-cleaner 23.1.6\n"
+    assert link.read_text() == "clang-apply-replacements 23.1.6\n"
     assert os.access(exe, os.X_OK)
     # not share/, purelib or dist-info
     assert sorted(p.name for p in prefix.iterdir()) == (

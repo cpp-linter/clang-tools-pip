@@ -111,9 +111,9 @@ def make_wheel(
     """A wheel laid out like the clang tools wheels on PyPI.
 
     With ``scripts``, the executable is in the wheel's ``.data/scripts`` and the
-    headers in ``.data/data``, as in the clang-include-cleaner and
-    clang-apply-replacements wheels since LLVM 23.1.6; otherwise everything is in
-    ``<package>/data``, next to a Python wrapper.
+    headers in ``.data/data``, as in the clang-apply-replacements wheels since
+    LLVM 23.1.6; otherwise everything is in ``<package>/data``, next to a Python
+    wrapper.
     """
     package = tool.replace("-", "_")
     buffer = io.BytesIO()

@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from conftest import WHEEL_TAG, FakeRelease
+from conftest import WHEEL_TAG, FakeRelease, make_wheel
 
 from clang_tools import pypi_url, suffix
 from clang_tools.wheel_install import (
@@ -17,6 +17,7 @@ from clang_tools.wheel_install import (
     is_compatible,
     pypi_releases,
     split_credentials,
+    wheel_entry,
 )
 
 
@@ -269,6 +270,47 @@ def test_install_wheel_headers(wheels: FakeRelease, tmp_path: Path, data_root: P
     assert (exe.parent.parent / "lib/clang/21/include/stddef.h").is_file()
 
 
+@pytest.mark.parametrize("headers", [True, False])
+def test_install_wheel_scripts_layout(
+    wheels: FakeRelease, tmp_path: Path, data_root: Path, headers: bool
+):
+    """Test a wheel that installs the executable straight into ``bin/``."""
+    data = make_wheel("clang-include-cleaner", "23.1.6", headers, scripts=True)
+    wheels.add_wheel("clang-include-cleaner", "23.1.6", data=data)
+    install_wheel("clang-include-cleaner", "23", str(tmp_path), True)
+    prefix = data_root / "pypi-clang-include-cleaner-23.1.6"
+    exe = prefix / "bin" / f"clang-include-cleaner{suffix}"
+    link = tmp_path / f"clang-include-cleaner-23{suffix}"
+    assert link.resolve() == exe.resolve()
+    assert link.read_text() == "clang-include-cleaner 23.1.6\n"
+    assert os.access(exe, os.X_OK)
+    # not share/, purelib or dist-info
+    assert sorted(p.name for p in prefix.iterdir()) == (
+        ["bin", "lib"] if headers else ["bin"]
+    )
+    if headers:
+        assert (prefix / "lib/clang/23/include/stddef.h").is_file()
+
+
+@pytest.mark.parametrize(
+    "name,expected",
+    [
+        ("clang_format/data/bin/clang-format", ("bin", "clang-format")),
+        ("clang_format/data/share/x", None),
+        ("clang_format/__init__.py", None),
+        ("clang_format-21.1.8.data/scripts/clang-format", ("bin", "clang-format")),
+        ("clang_format-21.1.8.data/data/lib/clang/x.h", ("lib", "clang", "x.h")),
+        ("clang_format-21.1.8.data/data/share/x", None),
+        ("clang_format-21.1.8.data/purelib/x.py", None),
+        ("other-1.0.data/scripts/clang-format", None),
+        ("clang_format-21.1.8.dist-info/RECORD", None),
+    ],
+)
+def test_wheel_entry(name: str, expected: tuple[str, ...] | None):
+    """Test which files of a wheel are extracted, and where to."""
+    assert wheel_entry(name, "clang_format") == expected
+
+
 def test_install_wheel_corrupted(wheels: FakeRelease, tmp_path: Path, data_root: Path):
     """Test that a download not matching the checksum on PyPI is an error."""
     file = wheels.add_wheel("clang-format", "21.1.8")
@@ -316,13 +358,19 @@ def test_install_wheel_unknown_tool(wheels: FakeRelease, tmp_path: Path, tool: s
 
 
 @pytest.mark.parametrize(
-    "name", ["bin/../../../escape", "bin/C:/escape"], ids=["dotdot", "drive"]
+    "name",
+    [
+        "clang_format/data/bin/../../../escape",
+        "clang_format/data/bin/C:/escape",
+        "clang_format-21.1.8.data/scripts/../../../escape",
+    ],
+    ids=["dotdot", "drive", "scripts-dotdot"],
 )
 def test_extract_wheel_rejects_parent_dirs(tmp_path: Path, name: str):
     """Test that a wheel can't write outside the directory it is extracted to."""
     wheel = tmp_path / "x.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr(f"clang_format/data/{name}", "x")
+        archive.writestr(name, "x")
     with pytest.raises(SystemExit, match="Unexpected entry"):
         extract_wheel(wheel, "clang_format", tmp_path / "out")
     assert not (tmp_path / "escape").exists()

@@ -105,10 +105,29 @@ WHEELS_URL = "https://files.pythonhosted.org/packages"
 WHEEL_TAG = "test_platform"
 
 
-def make_wheel(tool: str, version: str, headers: bool = False) -> bytes:
-    """A wheel laid out like the clang tools wheels on PyPI."""
+def make_wheel(
+    tool: str, version: str, headers: bool = False, scripts: bool = False
+) -> bytes:
+    """A wheel laid out like the clang tools wheels on PyPI.
+
+    With ``scripts``, the executable is in the wheel's ``.data/scripts`` and the
+    headers in ``.data/data``, as in the clang-apply-replacements wheels since
+    LLVM 23.1.6; otherwise everything is in ``<package>/data``, next to a Python
+    wrapper.
+    """
     package = tool.replace("-", "_")
     buffer = io.BytesIO()
+    if scripts:
+        data = f"{package}-{version}.data"
+        with zipfile.ZipFile(buffer, "w") as wheel:
+            wheel.writestr(f"{data}/scripts/{tool}{suffix}", f"{tool} {version}\n")
+            if headers:
+                include = f"{data}/data/lib/clang/{version.split('.')[0]}/include"
+                wheel.writestr(f"{include}/stddef.h", "/* stddef.h */\n")
+            wheel.writestr(f"{data}/data/share/README", "not installed\n")
+            wheel.writestr(f"{data}/purelib/other.py", "")
+            wheel.writestr(f"{package}-{version}.dist-info/RECORD", "")
+        return buffer.getvalue()
     with zipfile.ZipFile(buffer, "w") as wheel:
         wheel.writestr(f"{package}/__init__.py", "")
         wheel.writestr(f"{package}/data/bin/", "")

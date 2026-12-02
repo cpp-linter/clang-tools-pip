@@ -6,9 +6,9 @@ Install a clang tool from its wheel on PyPI, without pip.
 
 The wheel is found with the simple repository API of PyPI or a mirror (the JSON form
 of PEP 691, or the HTML form of PEP 503), checked against its SHA256 checksum, and its
-``<package>/data`` folder (``bin/`` and, for clang-tidy, ``lib/clang/``) is
-kept in the data directory, like a static binary. The install directory gets a link
-to the executable.
+executable (and, when the wheel has them, clang's headers in ``lib/clang/``) is kept
+in the data directory, like a static binary. The install directory gets a link to
+the executable.
 """
 
 import base64
@@ -297,20 +297,51 @@ def pypi_url_shown() -> str:
     return split_credentials(pypi_url)[0]
 
 
+def wheel_entry(name: str, package: str) -> tuple[str, ...] | None:
+    """Where a file of a wheel goes, relative to the extracted ``bin/`` and ``lib/``.
+
+    The clang-format, clang-tidy and clang-include-cleaner wheels keep their files
+    in ``<package>/data``, next to a Python wrapper. The clang-apply-replacements
+    wheel installs the executable straight into the environment's ``bin/``, from
+    the wheel's ``.data/scripts``; such a wheel would have its other files, such
+    as headers, in ``.data/data``.
+
+    :param name: The name of the entry in the wheel.
+    :param package: The import name of the package, such as ``clang_format``.
+    :returns: The parts of the path, or `None` for a file that is not extracted.
+    """
+    parts = PurePosixPath(name).parts
+    if name.startswith(f"{package}/data/"):
+        rest = parts[2:]
+    elif (
+        len(parts) > 2
+        and parts[0].startswith(f"{package}-")
+        and (parts[0].endswith(".data"))
+    ):
+        if parts[1] == "scripts":
+            rest = ("bin", *parts[2:])
+        elif parts[1] == "data":
+            rest = parts[2:]
+        else:
+            return None
+    else:
+        return None
+    return rest if rest and rest[0] in ("bin", "lib") else None
+
+
 def extract_wheel(wheel: Path, package: str, destination: Path) -> None:
-    """Extract the ``bin/`` and ``lib/`` folders of a wheel's ``<package>/data``.
+    """Extract the executables (``bin/``) and headers (``lib/``) of a wheel.
 
     :param wheel: The wheel file.
     :param package: The import name of the package, such as ``clang_format``.
     :param destination: The directory to extract into.
     """
-    prefix = f"{package}/data/"
     with zipfile.ZipFile(wheel) as archive:
         for info in archive.infolist():
-            if not info.filename.startswith(prefix) or info.is_dir():
+            if info.is_dir():
                 continue
-            parts = PurePosixPath(info.filename.removeprefix(prefix)).parts
-            if parts[0] not in ("bin", "lib"):
+            parts = wheel_entry(info.filename, package)
+            if parts is None:
                 continue
             if not all(
                 RE_ENTRY_NAME.fullmatch(part) and part != ".." for part in parts

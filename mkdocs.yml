@@ -10,7 +10,7 @@ exclude_docs: |
   overrides/
 
 nav:
-  - clang-tools CLI: index.md
+  - Home: index.md
   - Custom Binary Repository: usage.md
   - CLI Reference:
       - clang-tools: cli_args.md

@@ -1,5 +1,5 @@
 ---
-title: clang-tools CLI
+title: CLI reference
 ---
 
 # `clang-tools` CLI Reference

@@ -56,7 +56,8 @@ docs = [
     "mkdocs-ng>=1.11.2",
     "mkdocs-ng-material>=9.8.2",
     "mkdocs-gen-files>=0.5",
-    "mkdocs-include-markdown-plugin>=7.3.0",
+    # wcmatch, which this plugin needs, has no fixed release for Python 3.10
+    "mkdocs-include-markdown-plugin>=7.3.0; python_version >= '3.11'",
     "pygments>=2.20.0",
 ]
 
@@ -72,7 +73,8 @@ docs = [
     "mkdocs-ng>=1.11.2",
     "mkdocs-ng-material>=9.8.2",
     "mkdocs-gen-files>=0.5",
-    "mkdocs-include-markdown-plugin>=7.3.0",
+    # wcmatch, which this plugin needs, has no fixed release for Python 3.10
+    "mkdocs-include-markdown-plugin>=7.3.0; python_version >= '3.11'",
     "pygments>=2.20.0",
 ]
 

@@ -54,7 +54,7 @@ def _action_doc(arg) -> str:
 def _write_cli_doc(parser, prog_name: str) -> str:
     """Generate markdown documentation from an argparse parser."""
     lines = []
-    lines.append(f"---\ntitle: {prog_name} CLI\n---\n")
+    lines.append("---\ntitle: CLI reference\n---\n")
     lines.append(f"# `{prog_name}` CLI Reference\n")
 
     # Top-level usage

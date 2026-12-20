@@ -1,0 +1,6 @@
+{
+  "url": "https://context7.com/cpp-linter/clang-tools-pip",
+  "public_key": "pk_u528XdcFFnB13gFlEqEJc",
+  "excludeFolders": ["docs/overrides"],
+  "excludeFiles": ["CONTRIBUTING.md"]
+}

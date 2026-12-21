@@ -215,7 +215,8 @@ def find_older_binary(tool: str, major: str, release: dict) -> Binary:
     :param release: The entry of ``older_releases`` in the index.
 
     :returns: The binary's download URL, checksum and release.
-    :raises PyPIFallback: If the release has no such binary.
+    :raises PyPIFallback: If the release has no such binary, or no clang resource
+        headers for a tool in `HEADER_TOOLS` (the wheel of that version has them).
     """
     base_url = release["sha512sums_url"].rsplit("/", 1)[0]
     url = f"{base_url}/{tool}-{major}_{platform_name()}{suffix}"
@@ -227,6 +228,10 @@ def find_older_binary(tool: str, major: str, release: dict) -> Binary:
             get_sha_checksum(headers_url),
         )
     except PyPIFallback:  # older releases have no headers
+        if tool in HEADER_TOOLS:
+            raise PyPIFallback(
+                f"Release {release['tag']} has no clang resource headers for {tool}."
+            ) from None
         headers = None
     return Binary(url, sha512, release["tag"], release["version"], headers)
 

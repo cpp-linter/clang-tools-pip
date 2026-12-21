@@ -1347,7 +1347,7 @@ def test_find_binary_older_patch(fake_release):
 
 
 def test_find_binary_older_patch_without_headers(fake_release):
-    """Test that an earlier patch release without resource headers still has binaries."""
+    """Test an earlier patch release without resource headers."""
     add_older_release(fake_release, "18", "18.1.7")
     fake_release.sha512sums = "".join(
         line
@@ -1357,6 +1357,9 @@ def test_find_binary_older_patch_without_headers(fake_release):
     binary = find_binary("clang-format", "18.1.7")
     assert binary.tag == "llvm-18.1.7"
     assert binary.headers is None
+    # clang-tidy needs the headers, which the wheel of that version has
+    with pytest.raises(PyPIFallback, match="llvm-18.1.7 has no clang resource headers"):
+        find_binary("clang-tidy", "18.1.7")
 
 
 def test_install_tool_older_patch(tmp_path: Path, fake_release):

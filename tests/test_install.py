@@ -1331,25 +1331,17 @@ def add_older_release(fake_release, major: str, version: str) -> None:
     )
 
 
-def test_find_binary_older_patch(monkeypatch: pytest.MonkeyPatch, fake_release):
+def test_find_binary_older_patch(fake_release):
     """Test that a full version is found in the release of an earlier patch."""
-    monkeypatch.setattr("clang_tools.install.install_os", "linux")
-    monkeypatch.setattr("clang_tools.install.install_arch", "arm64")
     add_older_release(fake_release, "18", "18.1.7")
     binary = find_binary("clang-tidy", "18.1.7")
-    assert binary.url.endswith(
-        "/releases/download/llvm-18.1.7/clang-tidy-18_linux-arm64"
-    )
+    name = f"clang-tidy-18_{platform_name()}{suffix}"
+    assert binary.url.endswith(f"/releases/download/llvm-18.1.7/{name}")
     assert binary.tag == "llvm-18.1.7"
     assert binary.version == "18.1.7"
     assert binary.headers is not None
     assert binary.headers[0].endswith("/llvm-18.1.7/clang-resource-headers-18.tar.gz")
-    assert (
-        binary.sha512
-        == hashlib.sha512(
-            fake_release.published("clang-tidy-18_linux-arm64")
-        ).hexdigest()
-    )
+    assert binary.sha512 == hashlib.sha512(fake_release.published(name)).hexdigest()
     with pytest.raises(PyPIFallback, match="LLVM 18 are version 18.1.8, not 18.1.6"):
         find_binary("clang-tidy", "18.1.6")
 

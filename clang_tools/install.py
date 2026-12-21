@@ -185,6 +185,9 @@ def find_binary(tool: str, version: str) -> Binary:
         )
     full_version = entry.get("version", major)
     if not version_matches(version, full_version):
+        for older in entry.get("older_releases", []):  # newest first
+            if version_matches(version, older["version"]):
+                return find_older_binary(tool, major, older)
         raise PyPIFallback(
             f"The static binaries of LLVM {major} are version {full_version},"
             f" not {version}."
@@ -198,6 +201,34 @@ def find_binary(tool: str, version: str) -> Binary:
     archive = entry.get("resource_headers")
     headers = None if archive is None else (archive["url"], archive["sha512"])
     return Binary(binary["url"], binary["sha512"], entry["tag"], full_version, headers)
+
+
+def find_older_binary(tool: str, major: str, release: dict) -> Binary:
+    """Find a binary in the release of an earlier patch version.
+
+    The index lists these releases without their files: the files have the same
+    names as in the newest release, and the release's ``SHA512SUMS`` has their
+    checksums.
+
+    :param tool: The name of the tool to download.
+    :param major: The major version of the tool.
+    :param release: The entry of ``older_releases`` in the index.
+
+    :returns: The binary's download URL, checksum and release.
+    :raises PyPIFallback: If the release has no such binary.
+    """
+    base_url = release["sha512sums_url"].rsplit("/", 1)[0]
+    url = f"{base_url}/{tool}-{major}_{platform_name()}{suffix}"
+    sha512 = get_sha_checksum(url)
+    headers_url = f"{base_url}/clang-resource-headers-{major}.tar.gz"
+    try:
+        headers: tuple[str, str] | None = (
+            headers_url,
+            get_sha_checksum(headers_url),
+        )
+    except PyPIFallback:  # older releases have no headers
+        headers = None
+    return Binary(url, sha512, release["tag"], release["version"], headers)
 
 
 def clang_tools_binary_url(tool: str, version: str) -> str:

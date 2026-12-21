@@ -1,5 +1,6 @@
 """Tests related to installing a clang tool."""
 
+import hashlib
 import io
 import os
 import shutil
@@ -1317,6 +1318,58 @@ def test_find_binary_other_patch(fake_release):
     """Test that a binary of another patch version is not used."""
     with pytest.raises(PyPIFallback, match="LLVM 18 are version 18.1.0, not 18.1.8"):
         find_binary("clang-tidy", "18.1.8")
+
+
+def add_older_release(fake_release, major: str, version: str) -> None:
+    """Make the index list *version* as an earlier patch release of *major*."""
+    entry = fake_release._index()["versions"][major]
+    tag = f"llvm-{version}"
+    base = entry["resource_headers"]["url"].rsplit("/", 2)[0]
+    entry["version"] = f"{major}.1.8"
+    entry.setdefault("older_releases", []).append(
+        {"version": version, "tag": tag, "sha512sums_url": f"{base}/{tag}/SHA512SUMS"}
+    )
+
+
+def test_find_binary_older_patch(fake_release):
+    """Test that a full version is found in the release of an earlier patch."""
+    add_older_release(fake_release, "18", "18.1.7")
+    binary = find_binary("clang-tidy", "18.1.7")
+    name = f"clang-tidy-18_{platform_name()}{suffix}"
+    assert binary.url.endswith(f"/releases/download/llvm-18.1.7/{name}")
+    assert binary.tag == "llvm-18.1.7"
+    assert binary.version == "18.1.7"
+    assert binary.headers is not None
+    assert binary.headers[0].endswith("/llvm-18.1.7/clang-resource-headers-18.tar.gz")
+    assert binary.sha512 == hashlib.sha512(fake_release.published(name)).hexdigest()
+    with pytest.raises(PyPIFallback, match="LLVM 18 are version 18.1.8, not 18.1.6"):
+        find_binary("clang-tidy", "18.1.6")
+
+
+def test_find_binary_older_patch_without_headers(fake_release):
+    """Test an earlier patch release without resource headers."""
+    add_older_release(fake_release, "18", "18.1.7")
+    fake_release.sha512sums = "".join(
+        line
+        for line in fake_release._sha512sums().splitlines(keepends=True)
+        if "clang-resource-headers" not in line
+    )
+    binary = find_binary("clang-format", "18.1.7")
+    assert binary.tag == "llvm-18.1.7"
+    assert binary.headers is None
+    # clang-tidy needs the headers, which the wheel of that version has
+    with pytest.raises(PyPIFallback, match="llvm-18.1.7 has no clang resource headers"):
+        find_binary("clang-tidy", "18.1.7")
+
+
+def test_install_tool_older_patch(tmp_path: Path, fake_release):
+    """Test that a full version of an earlier patch installs its static binary."""
+    add_older_release(fake_release, "18", "18.1.7")
+    install_tool("clang-format", "18.1.7", str(tmp_path), True)
+    assert any(
+        "/llvm-18.1.7/clang-format-18_" in url for url, _ in fake_release.requests
+    )
+    assert not any("/simple/" in url for url, _ in fake_release.requests)
 
 
 def test_find_binary_tag_full_version(monkeypatch: pytest.MonkeyPatch, fake_release):

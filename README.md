@@ -43,8 +43,8 @@ fails; any other error stops the command. Without `--version`, it installs the n
 full list of CLI options, see the [CLI reference](https://cpp-linter.github.io/clang-tools-pip/cli_args/).
 
 `--version` can be a major version (`21`) or a full one (`21.1.8`). Either way the binary is named
-by its major version (`clang-format-21`). A full version must match exactly: if the static binary of
-LLVM 21 is another patch release, the wheel of that exact version is installed instead.
+by its major version (`clang-format-21`). A full version must match exactly. Earlier patch releases
+of the static binaries count too; the wheel of that version is installed only when none matches.
 
 ### Install binaries
 
